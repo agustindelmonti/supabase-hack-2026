@@ -1,7 +1,16 @@
 export type AssetKind = 'logo' | 'icon' | 'pattern' | 'mockup' | 'social'
 export type Mode = 'grid' | 'variation' | 'upscale'
 
-type Brand = { name: string; pitch: string | null; style: string | null }
+type Brand = {
+  name: string
+  pitch: string | null
+  style: string | null
+  industry?: string | null
+  audience?: string | null
+  personality?: string[] | null
+  colors?: string | null
+  avoid?: string | null
+}
 
 const KIND_TEMPLATES: Record<AssetKind, string> = {
   logo: 'A distinctive, minimal logo mark for a startup. Flat vector, centered on a plain background, no mockup, no extra text except the brand name if it helps.',
@@ -18,8 +27,13 @@ export function buildPrompt(brand: Brand, kind: AssetKind, userPrompt: string, m
   const parts = [
     KIND_TEMPLATES[kind],
     `Brand name: "${brand.name}".`,
+    brand.industry ? `Industry: ${brand.industry}.` : '',
     brand.pitch ? `What the startup does: ${brand.pitch}.` : '',
+    brand.audience ? `Target audience: ${brand.audience}. The design must appeal to them.` : '',
+    brand.personality?.length ? `Brand personality: ${brand.personality.join(', ')}.` : '',
     brand.style ? `Visual style: ${brand.style}.` : '',
+    brand.colors ? `Color direction: ${brand.colors}.` : '',
+    brand.avoid ? `Avoid: ${brand.avoid}.` : '',
     `Direction: ${userPrompt}.`,
   ]
   if (mode === 'variation') {

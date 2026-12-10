@@ -16,6 +16,11 @@ export type Brand = {
   name: string
   pitch: string | null
   style: string | null
+  industry: string | null
+  audience: string | null
+  personality: string[]
+  colors: string | null
+  avoid: string | null
   is_public: boolean
   created_at: string
 }

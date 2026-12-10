@@ -43,7 +43,7 @@ Deno.serve(async req => {
   if (mode === 'grid' && !userPrompt) return json({ error: 'prompt required' }, 400)
 
   // RLS: only returns the brand if the caller owns it
-  const { data: brand } = await supabase.from('brands').select('id, name, pitch, style').eq('id', body.brandId).single()
+  const { data: brand } = await supabase.from('brands').select('id, name, pitch, style, industry, audience, personality, colors, avoid').eq('id', body.brandId).single()
   if (!brand) return json({ error: 'Brand not found' }, 404)
 
   let reference: Uint8Array | undefined
