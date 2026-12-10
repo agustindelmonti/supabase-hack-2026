@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DictationButton } from '@/components/ui/dictation'
 import { cn } from '@/lib/utils'
 
 export type BrandDraft = {
@@ -437,13 +438,16 @@ function Chips({
 
 function TextInput({ value, onChange, placeholder, maxLength }: { value: string; onChange: (v: string) => void; placeholder?: string; maxLength?: number }) {
   return (
-    <input
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      placeholder={placeholder}
-      maxLength={maxLength}
-      className="h-10 w-full rounded-lg border bg-card px-3 text-sm outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15"
-    />
+    <div className="relative">
+      <input
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        className="h-10 w-full rounded-lg border bg-card pr-11 pl-3 text-sm outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15"
+      />
+      <DictationButton value={value} onChange={v => onChange(v.slice(0, maxLength))} className="absolute top-1 right-1" />
+    </div>
   )
 }
 
@@ -468,14 +472,13 @@ function TextArea({
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         maxLength={maxLength}
-        rows={3}
-        className="w-full resize-none rounded-lg border bg-card p-3 text-base outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15"
+        rows={4}
+        className="w-full resize-none rounded-lg border bg-card p-3 pb-10 text-base outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15"
       />
-      {maxLength && (
-        <span className="pointer-events-none absolute right-3 bottom-2 font-mono text-[10px] text-muted-foreground">
-          {value.length}/{maxLength}
-        </span>
-      )}
+      <div className="absolute right-2 bottom-2 flex items-center gap-2">
+        {maxLength && <span className="pointer-events-none font-mono text-[10px] text-muted-foreground">{value.length}/{maxLength}</span>}
+        <DictationButton value={value} onChange={v => onChange(v.slice(0, maxLength))} />
+      </div>
     </div>
   )
 }

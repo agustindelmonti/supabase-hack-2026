@@ -2,6 +2,7 @@
 
 import { useState, type KeyboardEvent } from 'react'
 import { Button } from '@/components/ui/button'
+import { DictationButton } from '@/components/ui/dictation'
 import type { AssetKind } from '@/lib/supabase/types'
 
 const KINDS: { value: AssetKind; label: string }[] = [
@@ -74,6 +75,7 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string, kind: A
           placeholder="/imagine un mate futurista con circuitos, tonos verde y crema"
           className="min-h-12 flex-1 resize-none rounded-md border bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
+        <DictationButton value={text} onChange={v => setText(v.slice(0, 1000))} className="mb-2" />
         <Button onClick={submit} disabled={!text.trim() || pending} className="h-12 px-5">
           Generar 4
         </Button>
