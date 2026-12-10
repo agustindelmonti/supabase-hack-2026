@@ -24,8 +24,8 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const isPublic = request.nextUrl.pathname === '/' || PUBLIC_PATHS.some(p => request.nextUrl.pathname.startsWith(p))
 
-  // Anonymous sessions no longer count as logged in: SSO (Google/GitHub) only.
-  const loggedIn = !!data?.claims && !data.claims.is_anonymous
+  // Anonymous sessions ("Probar sin cuenta") count as logged in, alongside Google/GitHub.
+  const loggedIn = !!data?.claims
 
   if (!loggedIn && !isPublic) {
     const url = request.nextUrl.clone()
