@@ -371,7 +371,7 @@ function BriefPreview({ draft }: { draft: BrandDraft }) {
 
         <dl className="space-y-4 text-sm">
           {rows.map(([label, value]) => (
-            <div key={label} className="grid grid-cols-[90px_1fr] gap-3">
+            <div key={label} className="grid grid-cols-[110px_1fr] gap-3">
               <dt className="font-mono text-[11px] uppercase tracking-wider text-background/40">{label}</dt>
               <dd className={cn('transition-colors', value.trim() ? 'text-background' : 'text-background/25')}>{value.trim() || '—'}</dd>
             </div>
