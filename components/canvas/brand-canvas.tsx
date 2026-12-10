@@ -701,6 +701,12 @@ export function BrandCanvas({ brand, initialGenerations, initialImages, initialI
         </div>
       </header>
 
+      {paletteBusy && (
+        <div role="status" className="absolute left-1/2 top-20 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm shadow-sm">
+          <span className="size-2 animate-ping rounded-full bg-primary" /> Generando paleta…
+        </div>
+      )}
+
       {error && (
         <button
           type="button"
