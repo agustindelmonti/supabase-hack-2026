@@ -1,6 +1,6 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/client'
@@ -14,8 +14,21 @@ const PROVIDERS: { id: Provider; label: string }[] = [
 
 function LoginForm() {
   const params = useSearchParams()
+  const router = useRouter()
   const [error, setError] = useState<string | null>(params.get('error'))
-  const [pending, setPending] = useState<Provider | null>(null)
+  const [pending, setPending] = useState<Provider | 'guest' | null>(null)
+
+  async function guest() {
+    setPending('guest')
+    setError(null)
+    const { error } = await createClient().auth.signInAnonymously()
+    if (error) {
+      setPending(null)
+      return setError(error.message)
+    }
+    router.push(params.get('next') ?? '/brands')
+    router.refresh()
+  }
 
   async function signIn(provider: Provider) {
     setPending(provider)
@@ -49,6 +62,9 @@ function LoginForm() {
           {pending === p.id ? 'Redirigiendo…' : p.label}
         </Button>
       ))}
+      <Button type="button" className="w-full" disabled={pending !== null} onClick={guest}>
+        {pending === 'guest' ? 'Entrando…' : 'Probar sin cuenta'}
+      </Button>
       {error && <p className="text-sm text-destructive">{error}</p>}
     </div>
   )
