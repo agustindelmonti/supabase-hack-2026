@@ -36,6 +36,24 @@ export type Generation = {
   model: string
   status: GenerationStatus
   error: string | null
+  canvas_x: number | null
+  canvas_y: number | null
+  created_at: string
+}
+
+export type CanvasItemKind = 'note' | 'reference'
+
+export type CanvasItem = {
+  id: string
+  brand_id: string
+  user_id: string
+  kind: CanvasItemKind
+  body: string | null
+  storage_path: string | null
+  x: number
+  y: number
+  width: number
+  height: number
   created_at: string
 }
 
@@ -56,6 +74,7 @@ export type Database = {
       brands: Table<Brand, 'name'>
       generations: Table<Generation, 'brand_id' | 'prompt' | 'model'>
       images: Table<BrandImage, 'generation_id' | 'brand_id' | 'position' | 'storage_path'>
+      canvas_items: Table<CanvasItem, 'brand_id' | 'kind'>
     }
     Views: Record<string, never>
     Functions: Record<string, never>
@@ -63,6 +82,7 @@ export type Database = {
       asset_kind: AssetKind
       generation_mode: GenerationMode
       generation_status: GenerationStatus
+      canvas_item_kind: CanvasItemKind
     }
     CompositeTypes: Record<string, never>
   }
