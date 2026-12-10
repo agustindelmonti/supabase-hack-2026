@@ -10,10 +10,11 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import { Download, Maximize2, PenLine, Shuffle, Star, Trash2 } from 'lucide-react'
+import { Download, Maximize2, Palette, PenLine, Shuffle, Star, Trash2 } from 'lucide-react'
 import { ContextMenu, type MenuItem } from '@/components/canvas/context-menu'
 import { GenerationFrame } from '@/components/canvas/generation-frame'
 import { ItemCard } from '@/components/canvas/item-card'
+import { PaletteCard } from '@/components/canvas/palette-card'
 import { CanvasMinimap } from '@/components/canvas/minimap'
 import { PromptBar, type PromptSource } from '@/components/canvas/prompt-bar'
 import { CanvasZoomControls } from '@/components/canvas/zoom-controls'
@@ -23,7 +24,7 @@ import { arrowBetween, type Box } from '@/lib/canvas/links'
 import { findFreePosition, type Point, type Rect, type Size } from '@/lib/canvas/placement'
 import { centeredView, fitViewToBoxes, zoomedView, type View } from '@/lib/canvas/view'
 import { createClient } from '@/lib/supabase/client'
-import type { AssetKind, Brand, BrandImage, CanvasItem, Generation, GenerationMode } from '@/lib/supabase/types'
+import type { AssetKind, Brand, BrandImage, CanvasItem, Generation, GenerationMode, Swatch } from '@/lib/supabase/types'
 import { cn } from '@/lib/utils'
 
 const MIN_SCALE = 0.15
@@ -36,6 +37,7 @@ const HEADER_RESERVED = 80
 const PROMPT_RESERVED = 200
 const NOTE_SIZE = { width: 240, height: 160 }
 const REFERENCE_SIZE = { width: 260, height: 300 }
+const PALETTE_SIZE = { width: 420, height: 250 }
 const MENU_W = 224
 const MENU_H = 300
 const INSETS = { top: HEADER_RESERVED, right: MARGIN, bottom: PROMPT_RESERVED, left: MARGIN }
@@ -94,6 +96,9 @@ export function BrandCanvas({ brand, initialGenerations, initialImages, initialI
   const [drag, setDrag] = useState<{ key: string; position: Point } | null>(null)
   const [kitOpen, setKitOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [brandColors, setBrandColors] = useState(brand.colors)
+  const [paletteBusy, setPaletteBusy] = useState(false)
+  const swatchTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const surfaceRef = useRef<HTMLDivElement>(null)
   const gestureRef = useRef<Gesture | null>(null)
   const placingRef = useRef(new Set<string>())
@@ -320,6 +325,52 @@ export function BrandCanvas({ brand, initialGenerations, initialImages, initialI
     setItems(prev => upsert(prev, data as CanvasItem))
   }
 
+  // Palettes: from the brief, iterating another palette, or extracted from an image (edge function `palette`)
+  async function requestPalette(input: { parentId?: string; imageId?: string; instruction?: string }, anchorRect?: Rect | null) {
+    const area = visibleArea()
+    const point = anchorRect
+      ? findFreePosition({ x: anchorRect.x + anchorRect.width + SPAWN_GAP, y: anchorRect.y }, PALETTE_SIZE, allBoxes)
+      : findFreePosition(
+          { x: area.x + (area.width - PALETTE_SIZE.width) / 2, y: area.y + (area.height - PALETTE_SIZE.height) / 2 },
+          PALETTE_SIZE,
+          allBoxes,
+          area,
+        )
+    setError(null)
+    setPaletteBusy(true)
+    const { data, error } = await supabase.functions.invoke('palette', { body: { brandId: brand.id, ...input, ...point } })
+    setPaletteBusy(false)
+    if (error) return setError(`Paleta: ${error.message}`)
+    if (data?.item) setItems(prev => upsert(prev, data.item as CanvasItem))
+  }
+
+  function changeSwatch(item: CanvasItem, index: number, hex: string) {
+    const data = (item.data ?? []).map((s, i) => (i === index ? { ...s, hex } : s))
+    setItems(prev => prev.map(i => (i.id === item.id ? { ...i, data } : i)))
+    clearTimeout(swatchTimers.current.get(item.id))
+    swatchTimers.current.set(
+      item.id,
+      setTimeout(() => supabase.from('canvas_items').update({ data }).eq('id', item.id).then(), 400),
+    )
+  }
+
+  function paletteText(swatches: Swatch[]) {
+    return swatches.map(s => `${s.hex} ${s.role}`.trim()).join(', ').slice(0, 200)
+  }
+
+  async function applyPalette(item: CanvasItem) {
+    const colors = paletteText(item.data ?? [])
+    setBrandColors(colors)
+    const { error } = await supabase.from('brands').update({ colors }).eq('id', brand.id)
+    if (error) setError(error.message)
+  }
+
+  function imageTileRect(image: BrandImage): Rect | null {
+    const g = generationsById.get(image.generation_id)
+    const rect = g && frameRect(g)
+    return g && rect ? tileRect(rect, g.mode, image.position) : null
+  }
+
   async function addReference(file: File) {
     const ext = file.name.split('.').pop()?.toLowerCase() ?? 'png'
     const path = `${brand.user_id}/${brand.id}/refs/${crypto.randomUUID()}.${ext}`
@@ -437,6 +488,12 @@ export function BrandCanvas({ brand, initialGenerations, initialImages, initialI
           separatorBefore: true,
         },
       )
+      entries.push({
+        id: 'pal',
+        label: 'Extraer paleta',
+        icon: Palette,
+        onSelect: () => requestPalette({ imageId: image.id }, imageTileRect(image)),
+      })
       if (url) entries.push({ id: 'dl', label: 'Descargar', icon: Download, onSelect: () => window.open(url, '_blank') })
     }
     entries.push({ id: 'del', label: 'Eliminar del tablero', icon: Trash2, destructive: true, separatorBefore: true, onSelect: () => deleteGeneration(g.id) })
@@ -453,6 +510,17 @@ export function BrandCanvas({ brand, initialGenerations, initialImages, initialI
     if (!parentImage || !parentGen || !from || !to) return []
     return [{ id: g.id, mode: g.mode, ...arrowBetween(tileRect(from, parentGen.mode, parentImage.position) as Box, to as Box) }]
   })
+
+  const itemsById = new Map(items.map(i => [i.id, i]))
+  const paletteArrows = items.flatMap(item => {
+    if (item.kind !== 'palette') return []
+    const parentItem = item.parent_id ? itemsById.get(item.parent_id) : undefined
+    const sourceImage = item.source_image_id ? imagesById.get(item.source_image_id) : undefined
+    const from = parentItem ? itemRect(parentItem) : sourceImage ? imageTileRect(sourceImage) : null
+    if (!from) return []
+    return [{ id: `pal-${item.id}`, mode: 'variation' as const, ...arrowBetween(from as Box, itemRect(item) as Box) }]
+  })
+  const appliedColors = brandColors ?? ''
 
   const selectedImage = selection?.imageId ? imagesById.get(selection.imageId) : undefined
   const source: PromptSource | null = selectedImage
@@ -494,7 +562,7 @@ export function BrandCanvas({ brand, initialGenerations, initialImages, initialI
                 <path d="M 0 0 L 10 5 L 0 10 z" className="fill-primary/70" />
               </marker>
             </defs>
-            {arrows.map(arrow => (
+            {[...arrows, ...paletteArrows].map(arrow => (
               <line
                 key={arrow.id}
                 x1={arrow.x1}
@@ -509,7 +577,23 @@ export function BrandCanvas({ brand, initialGenerations, initialImages, initialI
             ))}
           </svg>
 
-          {items.map(item => (
+          {items.map(item =>
+            item.kind === 'palette' ? (
+              <PaletteCard
+                key={item.id}
+                item={item}
+                position={positionOf('item', item.id, { x: item.x, y: item.y })}
+                isSelected={selection?.type === 'item' && selection.id === item.id}
+                isApplied={!!appliedColors && appliedColors === paletteText(item.data ?? [])}
+                onPointerDown={event => startMove(event, { type: 'item', id: item.id }, { x: item.x, y: item.y }, null)}
+                onContextMenu={event =>
+                  openMenu(event, [{ id: 'del', label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => deleteItem(item) }])
+                }
+                onIterate={instruction => requestPalette({ parentId: item.id, instruction }, itemRect(item))}
+                onChangeSwatch={(index, hex) => changeSwatch(item, index, hex)}
+                onApply={() => applyPalette(item)}
+              />
+            ) : (
             <ItemCard
               key={item.id}
               item={item}
@@ -521,7 +605,8 @@ export function BrandCanvas({ brand, initialGenerations, initialImages, initialI
                 openMenu(event, [{ id: 'del', label: 'Eliminar', icon: Trash2, destructive: true, onSelect: () => deleteItem(item) }])
               }
             />
-          ))}
+            ),
+          )}
 
           {generations.map(g => {
             const rect = frameRect(g)
@@ -575,7 +660,7 @@ export function BrandCanvas({ brand, initialGenerations, initialImages, initialI
         <div className="pointer-events-auto flex flex-col items-end gap-2">
           <div className="flex items-center gap-2 rounded-lg border border-border bg-card/90 px-2 py-1.5 shadow-sm backdrop-blur">
             <span className="px-2 font-mono text-xs text-muted-foreground">
-              {generations.length} frames · {items.length} notas
+              {generations.length} frames · {items.length} items
             </span>
             <Button
               variant="outline"
@@ -646,6 +731,8 @@ export function BrandCanvas({ brand, initialGenerations, initialImages, initialI
         }}
         onAddNote={body => addItem({ kind: 'note', body, storage_path: null }, NOTE_SIZE)}
         onAddReference={addReference}
+        onAddPalette={instruction => requestPalette({ instruction })}
+        paletteBusy={paletteBusy}
       />
     </div>
   )

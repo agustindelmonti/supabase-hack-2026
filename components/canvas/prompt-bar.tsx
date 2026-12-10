@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
-import { ImagePlus, Shuffle, Sparkles, StickyNote, X } from 'lucide-react'
+import { ImagePlus, Loader2, Palette, Shuffle, Sparkles, StickyNote, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DictationButton } from '@/components/ui/dictation'
 import type { AssetKind } from '@/lib/supabase/types'
@@ -32,9 +32,11 @@ type Props = {
   onGenerate: (prompt: string, kind: AssetKind) => Promise<void>
   onAddNote: (body: string) => void
   onAddReference: (file: File) => void
+  onAddPalette: (instruction: string) => Promise<void>
+  paletteBusy: boolean
 }
 
-export function PromptBar({ source, onClearSource, onGenerate, onAddNote, onAddReference }: Props) {
+export function PromptBar({ source, onClearSource, onGenerate, onAddNote, onAddReference, onAddPalette, paletteBusy }: Props) {
   const [text, setText] = useState('')
   const [kind, setKind] = useState<AssetKind>('logo')
   const [pending, setPending] = useState(false)
@@ -140,6 +142,20 @@ export function PromptBar({ source, onClearSource, onGenerate, onAddNote, onAddR
               }}
             >
               <StickyNote /> Nota
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              title="Paleta de colores (usa el texto como indicación)"
+              aria-label="Generar paleta"
+              disabled={paletteBusy}
+              onClick={async () => {
+                const instruction = text.trim()
+                setText('')
+                await onAddPalette(instruction)
+              }}
+            >
+              {paletteBusy ? <Loader2 className="animate-spin" /> : <Palette />}
             </Button>
             <Button variant="outline" size="icon-sm" title="Subir referencia" aria-label="Subir referencia" onClick={() => fileRef.current?.click()}>
               <ImagePlus />

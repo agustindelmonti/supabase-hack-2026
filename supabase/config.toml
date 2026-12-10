@@ -8,3 +8,6 @@ enable_confirmations = false
 
 [functions.generate]
 verify_jwt = true
+
+[functions.palette]
+verify_jwt = true

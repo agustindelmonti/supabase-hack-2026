@@ -41,7 +41,8 @@ export type Generation = {
   created_at: string
 }
 
-export type CanvasItemKind = 'note' | 'reference'
+export type CanvasItemKind = 'note' | 'reference' | 'palette'
+export type Swatch = { name: string; hex: string; role: string }
 
 export type CanvasItem = {
   id: string
@@ -50,6 +51,9 @@ export type CanvasItem = {
   kind: CanvasItemKind
   body: string | null
   storage_path: string | null
+  data: Swatch[] | null
+  parent_id: string | null
+  source_image_id: string | null
   x: number
   y: number
   width: number
