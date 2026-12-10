@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { ImagePlus, Shuffle, Sparkles, StickyNote, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DictationButton } from '@/components/ui/dictation'
 import type { AssetKind } from '@/lib/supabase/types'
 import { cn } from '@/lib/utils'
 
@@ -120,6 +121,7 @@ export function PromptBar({ source, onClearSource, onGenerate, onAddNote, onAddR
           }
           className="min-h-12 flex-1 resize-none rounded-md border border-input bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
+        <DictationButton value={text} onChange={v => setText(v.slice(0, 1000))} className="mb-2" />
         <div className="flex shrink-0 flex-col gap-1.5">
           <Button onClick={submit} disabled={(!hasText && !source) || pending} className={cn('h-9 px-4')}>
             {source ? <Shuffle /> : <Sparkles />}
