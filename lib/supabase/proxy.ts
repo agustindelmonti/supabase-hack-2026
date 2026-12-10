@@ -24,9 +24,14 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const isPublic = request.nextUrl.pathname === '/' || PUBLIC_PATHS.some(p => request.nextUrl.pathname.startsWith(p))
 
-  if (!data?.claims && !isPublic) {
+  // Anonymous sessions no longer count as logged in: SSO (Google/GitHub) only.
+  const loggedIn = !!data?.claims && !data.claims.is_anonymous
+
+  if (!loggedIn && !isPublic) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
+    url.search = ''
+    url.searchParams.set('next', request.nextUrl.pathname)
     return NextResponse.redirect(url)
   }
   return response
