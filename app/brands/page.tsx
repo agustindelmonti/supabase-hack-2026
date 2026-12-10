@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { createClient } from '@/lib/supabase/server'
-import { createBrand, signOut } from './actions'
+import { signOut } from './actions'
 
 export default async function BrandsPage() {
   const supabase = await createClient()
@@ -16,12 +16,16 @@ export default async function BrandsPage() {
         </form>
       </header>
 
-      <form action={createBrand} className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_2fr_2fr_auto]">
-        <input name="name" required placeholder="Nombre (ej. Mate.ai)" className="h-9 rounded-md border bg-background px-3 text-sm" />
-        <input name="pitch" placeholder="Qué hace la startup" className="h-9 rounded-md border bg-background px-3 text-sm" />
-        <input name="style" placeholder="Estilo (ej. retro 70s, cálido, geométrico)" className="h-9 rounded-md border bg-background px-3 text-sm" />
-        <Button type="submit" className="h-9">Crear marca</Button>
-      </form>
+      <Link
+        href="/brands/new"
+        className="group flex items-center justify-between rounded-xl border border-dashed bg-card p-5 transition hover:border-primary"
+      >
+        <div>
+          <p className="font-medium">Nueva marca</p>
+          <p className="text-sm text-muted-foreground">Un brief de 1 minuto: nombre, qué hace, a quién le habla y su personalidad.</p>
+        </div>
+        <span className="text-2xl text-muted-foreground transition group-hover:translate-x-1 group-hover:text-primary">→</span>
+      </Link>
 
       <ul className="grid gap-3 sm:grid-cols-2">
         {brands?.map(brand => (
@@ -29,7 +33,9 @@ export default async function BrandsPage() {
             <Link href={`/brands/${brand.id}`} className="block rounded-xl border bg-card p-4 transition hover:border-primary">
               <p className="font-medium">{brand.name}</p>
               <p className="line-clamp-2 text-sm text-muted-foreground">{brand.pitch ?? 'Sin descripción'}</p>
-              {brand.style && <p className="mt-2 font-mono text-xs uppercase tracking-wider text-primary">{brand.style}</p>}
+              <p className="mt-2 font-mono text-xs uppercase tracking-wider text-primary">
+                {[brand.industry, ...(brand.personality ?? []), brand.style].filter(Boolean).join(' · ')}
+              </p>
             </Link>
           </li>
         ))}

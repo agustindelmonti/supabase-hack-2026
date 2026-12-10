@@ -12,6 +12,15 @@ const KINDS: { value: AssetKind; label: string }[] = [
   { value: 'social', label: 'Post social' },
 ]
 
+// Default prompts per asset kind: one click fills the bar, so demos show the use cases fast
+const SUGGESTIONS: Record<AssetKind, string[]> = {
+  logo: ['Monograma con la inicial, trazo grueso y geométrico', 'Wordmark con una ligadura que cuente qué hace la marca', 'Isotipo abstracto que funcione en 16px'],
+  icon: ['Ícono de app con el símbolo de la marca sobre fondo sólido', 'Mascota simpática en un squircle, estilo sticker'],
+  pattern: ['Patrón repetible con el isotipo y formas simples', 'Textura para packaging inspirada en el rubro'],
+  mockup: ['Tarjeta, tote bag y pantalla de celular con la identidad', 'Fachada de local con cartel y vidriera de la marca'],
+  social: ['Post de lanzamiento: "Ya llegamos" con el logo grande', 'Anuncio de feature nueva con titular bold'],
+}
+
 export function PromptBar({ onGenerate }: { onGenerate: (prompt: string, kind: AssetKind) => Promise<void> }) {
   const [text, setText] = useState('')
   const [kind, setKind] = useState<AssetKind>('logo')
@@ -41,6 +50,20 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string, kind: A
           </Button>
         ))}
       </div>
+      {!text && (
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {SUGGESTIONS[kind].map(suggestion => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => setText(suggestion)}
+              className="shrink-0 rounded-full border bg-background px-2.5 py-1 text-xs text-muted-foreground transition hover:border-primary hover:text-foreground"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex items-end gap-2">
         <textarea
           value={text}

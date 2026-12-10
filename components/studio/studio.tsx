@@ -70,7 +70,14 @@ export function Studio({ brand, initialGenerations, initialImages }: Props) {
           <Link href="/brands" className="text-xs text-muted-foreground hover:underline">← Marcas</Link>
           <h1 className="text-lg font-semibold">{brand.name}</h1>
         </div>
-        <p className="max-w-md truncate text-sm text-muted-foreground">{brand.style ?? brand.pitch}</p>
+        <div className="flex items-center gap-3">
+          <p className="hidden max-w-md truncate text-sm text-muted-foreground sm:block">
+            {[brand.industry, ...(brand.personality ?? []), brand.style].filter(Boolean).join(' · ') || brand.pitch}
+          </p>
+          <Link href={`/brands/${brand.id}/edit`} className="rounded-md border px-2.5 py-1 text-xs hover:border-primary">
+            Editar brief
+          </Link>
+        </div>
       </header>
 
       {favorites.length > 0 && (
